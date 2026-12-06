@@ -1,51 +1,62 @@
-name: Build Tidjikja Taxi APKs
+import 'package:flutter/material.dart';
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main, master ]
+void main() {
+  runApp(const TidjikjaTaxiCustomerApp());
+}
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+class TidjikjaTaxiCustomerApp extends StatelessWidget {
+  const TidjikjaTaxiCustomerApp({super.key});
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Tidjikja Taxi Customer',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.amber),
+        useMaterial3: true,
+      ),
+      home: const CustomerHomeScreen(),
+    );
+  }
+}
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
+class CustomerHomeScreen extends StatelessWidget {
+  const CustomerHomeScreen({super.key});
 
-      - name: Build Customer APK
-        run: |
-          flutter create taxi_customer
-          cd taxi_customer
-          flutter pub add geolocator http url_launcher record path_provider
-          cp ../customer_main.dart lib/main.dart
-          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; t=open(p).read(); ins="<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/><uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><uses-permission android:name=\"android.permission.INTERNET\"/><queries><intent><action android:name=\"android.intent.action.DIAL\"/><data android:scheme=\"tel\"/></intent><intent><action android:name=\"android.intent.action.VIEW\"/><data android:scheme=\"https\"/></intent></queries>\n<application"; open(p,"w").write(t.replace("<application",ins,1))'
-          flutter build apk --release
-
-      - name: Build Driver APK
-        run: |
-          flutter create taxi_driver
-          cd taxi_driver
-          flutter pub add socket_io_client geolocator url_launcher audioplayers path_provider
-          cp ../driver_main.dart lib/main.dart
-          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; t=open(p).read(); ins="<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/><uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/><uses-permission android:name=\"android.permission.INTERNET\"/><queries><intent><action android:name=\"android.intent.action.DIAL\"/><data android:scheme=\"tel\"/></intent><intent><action android:name=\"android.intent.action.VIEW\"/><data android:scheme=\"https\"/></intent></queries>\n<application"; open(p,"w").write(t.replace("<application",ins,1))'
-          flutter build apk --release
-
-      - name: Upload Customer APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: taxi-customer-apk
-          path: taxi_customer/build/app/outputs/flutter-apk/app-release.apk
-
-      - name: Upload Driver APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: taxi-driver-apk
-          path: taxi_driver/build/app/outputs/flutter-apk/app-release.apk
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('تطبيق العميل - طلب سيارة أجرة'),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.local_taxi, size: 72, color: Colors.amber),
+              const SizedBox(height: 16),
+              const Text(
+                'تم بناء التطبيق بنجاح عبر GitHub Actions',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('جاهز لربط خدمة طلب الرحلات')),
+                  );
+                },
+                icon: const Icon(Icons.my_location),
+                label: const Text('طلب رحلة الآن'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
